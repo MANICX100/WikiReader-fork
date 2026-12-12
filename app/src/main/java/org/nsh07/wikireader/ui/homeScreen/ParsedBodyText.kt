@@ -75,32 +75,31 @@ fun ParsedBodyText(
                         background = background
                     )
                 }
-            } else if (it.toString().lowercase().startsWith("<math")) {
-                // Extract LaTeX content properly - between opening tag and closing tag
-                val fullText = it.toString()
-                val openTagEnd = fullText.indexOf('>')
-                val closeTagStart = fullText.lowercase().indexOf("</math>")
-                val latexContent = when {
-                    openTagEnd != -1 && closeTagStart > openTagEnd -> 
-                        fullText.substring(openTagEnd + 1, closeTagStart)
-                    openTagEnd != -1 -> 
-                        fullText.substring(openTagEnd + 1)
-                    else -> fullText
+            } else if (it.text.startsWith("<math", ignoreCase = true)) {
+                val fullText = it.text
+                val latexContent = remember(fullText) {
+                    val start = fullText.indexOf('>') + 1
+                    val close = fullText.indexOf("</math>", start, ignoreCase = true)
+                    if (start == 0) fullText
+                    else if (close < 0) fullText.substring(start)
+                    else fullText.substring(start, close)
                 }
-                
+
                 if (renderMath) {
                     EquationImage(
                         context = context,
                         dpi = dpi,
-                        latex = remember { latexContent },
+                        latex = latexContent,
                         fontSize = fontSize,
                         darkTheme = darkTheme
                     )
                 } else {
-                    val converted = try {
-                        LaTeX2Unicode.convert(latexContent).replace(' ', nbsp)
-                    } catch (e: Exception) {
-                        latexContent // Fallback to raw LaTeX if conversion fails
+                    val converted = remember(latexContent) {
+                        try {
+                            LaTeX2Unicode.convert(latexContent).replace(' ', nbsp)
+                        } catch (e: Exception) {
+                            latexContent
+                        }
                     }
                     Text(
                         text = converted,

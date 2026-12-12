@@ -13,9 +13,11 @@
 <a href="https://hosted.weblate.org/engage/wikireader/?utm_source=widget">
   <img src="https://img.shields.io/weblate/progress/wikireader?logo=weblate&labelColor=1a1a1a&color=2ecba9">
 </a>
-<a href="https://github.com/nsh07/WikiReader/releases/latest">
-  <img src="https://img.shields.io/github/v/release/nsh07/WikiReader?logo=github&labelColor=1a1a1a">
+<a href="https://github.com/MANICX100/WikiReader-fork/releases/latest">
+  <img src="https://img.shields.io/github/v/release/MANICX100/WikiReader-fork?logo=github&labelColor=1a1a1a">
+  <img src="https://img.shields.io/github/downloads/MANICX100/WikiReader-fork/total?logo=android&labelColor=1a1a1a">
 </a>
+<img src="https://img.shields.io/badge/Kotlin-2.2.20-7F52FF?logo=kotlin&labelColor=1a1a1a">
 <a href="https://f-droid.org/packages/org.nsh07.wikireader">
   <img src="https://img.shields.io/f-droid/v/org.nsh07.wikireader?logo=f-droid&labelColor=1a1a1a">
 </a>
@@ -97,17 +99,47 @@ translating this project into languages you know.
 <img src="https://hosted.weblate.org/widget/wikireader/horizontal-auto.svg" alt="Translation status" />
 </a>
 
-## Download
+## Install this fork
+
+Download `app-debug.apk` from the [fork releases](https://github.com/MANICX100/WikiReader-fork/releases/latest).
+Starting with v3, the debug-signed APK uses `org.nsh07.wikireader.fork`. It installs alongside
+the original WikiReader and keeps its own settings, history and saved articles.
+
+Build and install on a physical Android device with USB debugging enabled. Replace `SERIAL`
+with the device serial from `adb devices -l`.
+
+```sh
+./gradlew -PstandaloneFork :app:assembleDebug && adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Run the device tests
+
+After installing the build above, run the instrumentation suite on the same device.
+
+```sh
+./gradlew -PstandaloneFork :app:assembleDebugAndroidTest
+adb -s SERIAL install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb -s SERIAL shell am instrument -w org.nsh07.wikireader.fork.test/androidx.test.runner.AndroidJUnitRunner
+adb -s SERIAL logcat -d -s WikiPerf:I
+```
+
+The parser benchmark uses fixed inputs, three warmups and nine measured runs per input.
+It logs median elapsed nanoseconds and ART allocation deltas, plus a process memory
+snapshot in KiB after each sample. Network loading and UI rendering are outside the timed region.
+
+## Download upstream WikiReader
+
+The distribution channels and signing fingerprints below apply to the upstream Android app.
 
 - **F-Droid** (recommended): WikiReader is available for download on the
   official [F-Droid app store repository](https://f-droid.org/). Updates on F-Droid are generally a
   week late. To get faster updates, you can download WikiReader from
   the [IzzyOnDroid repository](https://apt.izzysoft.de/fdroid/)
-- **Obtainium** (recommended): You can add this GitHub repository
+- **Obtainium** (recommended): You can add [the upstream repository](https://github.com/nsh07/WikiReader)
   on [Obtainium](https://obtainium.imranr.dev/) to get updates directly from GitHub releases. This
   is the fastest way to install and update WikiReader.
 - **GitHub releases**: Alternatively, you can manually download and install APKs from
-  the [Releases](https://github.com/nsh07/WikiReader/releases/latest) section of this repo (This
+  the [Releases](https://github.com/nsh07/WikiReader/releases/latest) section of the upstream repo (This
   method is not recommended, use Obtainium instead).
 
 > [!TIP]

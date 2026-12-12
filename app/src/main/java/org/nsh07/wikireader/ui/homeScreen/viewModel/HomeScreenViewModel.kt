@@ -12,8 +12,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.util.fastAny
 import androidx.core.text.parseAsHtml
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -25,7 +23,9 @@ import coil3.network.HttpException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,16 +53,12 @@ import org.nsh07.wikireader.data.langCodeToName
 import org.nsh07.wikireader.data.parseSections
 import org.nsh07.wikireader.network.HostSelectionInterceptor
 import org.nsh07.wikireader.network.NetworkException
-import org.nsh07.wikireader.parser.ReferenceData.infoboxTemplates
-import org.nsh07.wikireader.parser.ReferenceData.refCount
-import org.nsh07.wikireader.parser.ReferenceData.refList
-import org.nsh07.wikireader.parser.ReferenceData.refListCount
+import org.nsh07.wikireader.parser.ArticleReferences
 import org.nsh07.wikireader.parser.buildRefList
 import org.nsh07.wikireader.parser.cleanUpWikitext
-import org.nsh07.wikireader.parser.substringMatchingParen
+import org.nsh07.wikireader.parser.parseArticleSection
 import org.nsh07.wikireader.parser.toWikitextAnnotatedString
 import org.nsh07.wikireader.ui.settingsScreen.viewModel.PreferencesState
-import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 class HomeScreenViewModel(
@@ -111,9 +107,6 @@ class HomeScreenViewModel(
     private var searchDebounceJob: Job? = null
 
     val appStatus = appStatusFlow
-
-    private var sections = 0
-    private var currentSection = 0
 
     private var colorScheme: ColorScheme = lightColorScheme()
     private var typography: Typography = Typography()
@@ -403,19 +396,11 @@ class HomeScreenViewModel(
                     val extractText = if (apiResponse != null)
                         cleanUpWikitext(wikipediaRepository.getPageContent(apiResponse.title))
                     else ""
-                    val extract: List<String> = parseSections(extractText)
 
                     val saved =
                         if (appDatabaseRepository.isArticleSaved(apiResponse?.pageId ?: 0, setLang))
                             SavedStatus.SAVED
                         else SavedStatus.NOT_SAVED
-
-                    sections = extract.size
-                    var sectionIndex = 3
-                    val articleSections = mutableListOf<Pair<Int, String>>()
-                    val parsedExtract = mutableListOf<List<AnnotatedString>>()
-
-                    extractText.buildRefList() // Build refList for article
 
                     if (apiResponse != null)
                         viewModelScope.launch(Dispatchers.IO) {
@@ -430,23 +415,7 @@ class HomeScreenViewModel(
                                 )
                         }
 
-                    extract.forEachIndexed { index, it ->
-                        currentSection = index + 1
-                        val parsed = parseWikitext(it)
-                        if (index % 2 == 1) {
-                            articleSections.add(
-                                Pair(
-                                    sectionIndex,
-                                    parsed.joinToString(separator = "").parseAsHtml().toString()
-                                )
-                            )
-                            sectionIndex += 2
-                        }
-                        parsedExtract.add(parsed)
-                        _homeScreenState.update { currentState ->
-                            currentState.copy(loadingProgress = currentSection.toFloat() / sections)
-                        }
-                    }
+                    val (parsedExtract, articleSections) = parseArticle(extractText)
 
                     if (!replaceBackstackEntry) backStack.add(
                         HomeSubscreen.Article(
@@ -473,11 +442,6 @@ class HomeScreenViewModel(
                             extract = parsedExtract,
                             sections = articleSections
                         )
-
-                    // Reset refList
-                    refCount = 1
-                    refList.clear()
-                    refListCount.clear()
 
                     _homeScreenState.update { currentState ->
                         currentState.copy(isLoading = false)
@@ -714,12 +678,6 @@ class HomeScreenViewModel(
                         .query?.pages?.get(0)
 
                 val extractText = cleanUpWikitext(savedArticle.pageContent)
-                val extract: List<String> = parseSections(extractText)
-
-                sections = extract.size
-                var sectionIndex = 3
-                val articleSections = mutableListOf<Pair<Int, String>>()
-                val parsedExtract = mutableListOf<List<AnnotatedString>>()
 
                 preferencesStateMutableFlow.update { currentState ->
                     currentState.copy(
@@ -727,25 +685,7 @@ class HomeScreenViewModel(
                     )
                 }
 
-                extractText.buildRefList()
-
-                extract.forEachIndexed { index, it ->
-                    currentSection = index + 1
-                    val parsed = parseWikitext(it)
-                    if (index % 2 == 1) {
-                        articleSections.add(
-                            Pair(
-                                sectionIndex,
-                                parsed.joinToString(separator = "").parseAsHtml().toString()
-                            )
-                        )
-                        sectionIndex += 2
-                    }
-                    parsedExtract.add(parsed)
-                    _homeScreenState.update { currentState ->
-                        currentState.copy(loadingProgress = currentSection.toFloat() / sections)
-                    }
-                }
+                val (parsedExtract, articleSections) = parseArticle(extractText)
 
                 backStack.add(
                     HomeSubscreen.Article(
@@ -761,10 +701,6 @@ class HomeScreenViewModel(
                     )
                 )
 
-                refCount = 1
-                refList.clear()
-                refListCount.clear()
-
                 _homeScreenState.update { currentState ->
                     currentState.copy(
                         isLoading = false
@@ -775,185 +711,34 @@ class HomeScreenViewModel(
             } else return@withContext WRStatus.DATABASE_ERROR
         }
 
-    /**
-     * Function to split a Wikitext section source string into a list of [AnnotatedString]s where
-     * each element represents a certain type of page content (text, table, image, gallery,
-     * math expression)
-     *
-     * @param wikitext The Wikitext source string
-     *
-     * @return A list of [AnnotatedString]s representing the page content
-     */
-    private suspend fun parseWikitext(wikitext: String): List<AnnotatedString> =
-        withContext(Dispatchers.IO) {
-            var curr = ""
-            var i = 0
-            var stack = 0
-            val out = mutableListOf<AnnotatedString>()
-
-            while (i < wikitext.length) {
-                if (wikitext[i] == '{')
-                    stack++
-                else if (wikitext[i] == '}')
-                    stack--
-
-                if (wikitext[i] == '<') {
-                    var currSubstring = wikitext.substring(i, min(i + 20, wikitext.length))
-                    // Check for display math (case-insensitive)
-                    if (currSubstring.lowercase().startsWith("<math") && 
-                        currSubstring.substringBefore('>').lowercase().contains("display")) {
-                        currSubstring = wikitext.substring(i)
-                        val closeIndex = currSubstring.lowercase().indexOf("</math>")
-                        if (closeIndex != -1) {
-                            currSubstring = wikitext.substring(i, i + closeIndex + 7)
-                            out.add(
-                                curr.toWikitextAnnotatedString(
-                                    colorScheme = colorScheme,
-                                    typography = typography,
-                                    loadPage = ::loadPage,
-                                    fontSize = preferencesState.value.fontSize,
-                                    showRef = {
-
-                                    }
-                                )
-                            )
-                            out.add(AnnotatedString(currSubstring))
-                            i += currSubstring.length
-                            curr = ""
-                        } else {
-                            curr += wikitext[i]
-                        }
-                    } else if (currSubstring.startsWith("<gallery")) {
-                        currSubstring = wikitext.substring(i).substringBefore("</gallery>")
-                        out.add(
-                            curr.toWikitextAnnotatedString(
-                                colorScheme = colorScheme,
-                                typography = typography,
-                                loadPage = ::loadPage,
-                                fontSize = preferencesState.value.fontSize,
-                                showRef = ::updateRef
-                            )
-                        )
-                        out.add(AnnotatedString(currSubstring))
-                        i += currSubstring.length + 10
-                        curr = ""
-                    } else curr += wikitext[i]
-                } else if (stack == 0 && wikitext[i] == '[' && wikitext.getOrNull(i + 1) == '[') {
-                    val currSubstring = wikitext.substringMatchingParen('[', ']', i)
-                    if (currSubstring.contains(':')) {
-                        if (currSubstring
-                                .matches(
-                                    ".*\\.jpg.*|.*\\.jpeg.*|.*\\.png.*|.*\\.svg.*|.*\\.gif.*"
-                                        .toRegex(RegexOption.IGNORE_CASE)
-                                )
-                        ) {
-                            out.add(
-                                curr.toWikitextAnnotatedString(
-                                    colorScheme = colorScheme,
-                                    typography = typography,
-                                    loadPage = ::loadPage,
-                                    fontSize = preferencesState.value.fontSize,
-                                    showRef = ::updateRef
-                                )
-                            )
-                            out.add(
-                                buildAnnotatedString {
-                                    append("[[File:")
-                                    append(currSubstring.substringAfter(':').substringBefore('|'))
-                                    append('|')
-                                    append(
-                                        currSubstring.substringAfter('|').substringBeforeLast("]]")
-                                            .split('|')
-                                            .filterNot { it.matches("thumb|thumbnail|frame|frameless|border|baseline|class=.*|center|left|right|upright.*|.+px|alt=.*".toRegex()) }
-                                            .joinToString("|")
-                                    )
-                                    if (currSubstring.contains("class=skin-invert-image")) {
-                                        append("|invert")
-                                    }
-                                }
-                            )
-                            curr = ""
-                            i += currSubstring.length - 1
-                        } else
-                            curr += wikitext[i]
-                    } else {
-                        curr += wikitext[i]
-                    }
-                } else if (wikitext[i] == '{') {
-                    if (wikitext.getOrNull(i + 1) == '|') {
-                        val currSubstring = wikitext.substringMatchingParen('{', '}', i)
-                        if (!currSubstring.substring(min(i + 2, currSubstring.lastIndex))
-                                .contains("{|")
-                        ) {
-                            out.add(
-                                curr.toWikitextAnnotatedString(
-                                    colorScheme = colorScheme,
-                                    typography = typography,
-                                    loadPage = ::loadPage,
-                                    fontSize = preferencesState.value.fontSize,
-                                    showRef = ::updateRef
-                                )
-                            )
-                            out.add(AnnotatedString(currSubstring))
-                            curr = ""
-                            i += currSubstring.length
-                        } else {
-                            val currSubstringNestedTable =
-                                wikitext.substringMatchingParen(
-                                    '{',
-                                    '}',
-                                    wikitext.indexOf("{|", i + 2)
-                                )
-                            out.add(
-                                curr.toWikitextAnnotatedString(
-                                    colorScheme = colorScheme,
-                                    typography = typography,
-                                    loadPage = ::loadPage,
-                                    fontSize = preferencesState.value.fontSize,
-                                    showRef = ::updateRef
-                                )
-                            )
-                            out.add(AnnotatedString(currSubstringNestedTable))
-                            curr = ""
-                            i += currSubstring.length
-                        }
-                    } else if (
-                        stack < 2 && wikitext.getOrNull(i + 1) == '{' &&
-                        wikitext.substring(i, min(i + 24, wikitext.length))
-                            .let { subStr ->
-                                infoboxTemplates.fastAny {
-                                    subStr.startsWith(it, true)
-                                }
-                            }
-                    ) {
-                        val currSubstring = wikitext.substringMatchingParen('{', '}', i)
-                        out.add(
-                            curr.toWikitextAnnotatedString(
-                                colorScheme = colorScheme,
-                                typography = typography,
-                                loadPage = ::loadPage,
-                                fontSize = preferencesState.value.fontSize,
-                                showRef = ::updateRef
-                            )
-                        )
-                        out.add(AnnotatedString(currSubstring))
-                        curr = ""
-                        i += currSubstring.length - 1
-                    } else curr += wikitext[i]
-                } else curr += wikitext[i]
-                i++
+    private suspend fun parseArticle(
+        text: String
+    ): Pair<List<List<AnnotatedString>>, List<Pair<Int, String>>> {
+        val sections = parseSections(text)
+        val references = text.buildRefList()
+        val headings = ArrayList<Pair<Int, String>>(sections.size / 2)
+        val parsed = sections.mapIndexed { index, section ->
+            val body = parseWikitext(section, references)
+            if (index % 2 == 1) {
+                headings.add(index + 2 to body.joinToString("").parseAsHtml().toString())
             }
-            out.add(
-                curr.toWikitextAnnotatedString(
-                    colorScheme = colorScheme,
-                    typography = typography,
-                    loadPage = { loadPage(it) },
-                    fontSize = preferencesState.value.fontSize,
-                    showRef = ::updateRef
-                )
-            )
-            out.toList()
+            _homeScreenState.update {
+                it.copy(loadingProgress = (index + 1).toFloat() / sections.size)
+            }
+            body
         }
+        return parsed to headings
+    }
+
+    private suspend fun parseWikitext(
+        wikitext: String,
+        references: ArticleReferences = ArticleReferences()
+    ): List<AnnotatedString> {
+        currentCoroutineContext().ensureActive()
+        return wikitext.parseArticleSection(
+            colorScheme, typography, ::loadPage, preferencesState.value.fontSize, references, ::updateRef
+        )
+    }
 
     private fun updateRef(ref: String) {
         _homeScreenState.update { currentState ->

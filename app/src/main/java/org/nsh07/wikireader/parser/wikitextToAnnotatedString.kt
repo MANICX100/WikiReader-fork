@@ -31,11 +31,6 @@ import org.nsh07.wikireader.data.LanguageData.fifaCodeToAlpha3CodeMap
 import org.nsh07.wikireader.data.countryFlag
 import org.nsh07.wikireader.data.formatToHumanReadable
 import org.nsh07.wikireader.data.langCodeToName
-import org.nsh07.wikireader.parser.ReferenceData.refCount
-import org.nsh07.wikireader.parser.ReferenceData.refList
-import org.nsh07.wikireader.parser.ReferenceData.refListCount
-import org.nsh07.wikireader.parser.ReferenceData.refListIndex
-import org.nsh07.wikireader.parser.ReferenceData.refTemplate
 import org.nsh07.wikireader.parser.ReferenceData.refTemplates
 import kotlin.math.min
 import kotlin.text.Typography.bullet
@@ -47,7 +42,8 @@ private const val MAGIC_SEP = "{{!}}"
 private const val MAX_WIKITEXT_RECURSION_DEPTH = 64
 private val NUMBERED_PARAMETER = "^\\s*\\d+\\s*=\\s*".toRegex()
 
-private fun String.linkArgument(): String = replaceFirst(NUMBERED_PARAMETER, "").trim()
+private fun String.linkArgument(): String =
+    if ('=' in this) replaceFirst(NUMBERED_PARAMETER, "").trim() else trim()
 
 private val HATNOTE_LABEL =
     "^l(\\d+)\\s*=\\s*(.*)$".toRegex(setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
@@ -82,10 +78,6 @@ private fun hatnoteLinks(params: List<String>): List<Pair<String, String>> {
     }
 }
 
-private object WikitextParserState {
-    val recursionDepth: ThreadLocal<Int> = ThreadLocal.withInitial { 0 }
-}
-
 /**
  * Converts Wikitext source code into an [AnnotatedString] that can be rendered by [androidx.compose.material3.Text]
  */
@@ -96,52 +88,55 @@ fun String.toWikitextAnnotatedString(
     fontSize: Int,
     newLine: Boolean = true,
     inIndentCode: Boolean = false,
+    references: ArticleReferences = ArticleReferences(),
+    depth: Int = 0,
     showRef: (String) -> Unit,
 ): AnnotatedString {
-    val currentDepth = WikitextParserState.recursionDepth.get()
-    if (currentDepth >= MAX_WIKITEXT_RECURSION_DEPTH) {
+    if (isEmpty() || depth >= MAX_WIKITEXT_RECURSION_DEPTH) {
         // Fallback: avoid runaway recursion on pathological or malformed wikitext
         return AnnotatedString(this)
     }
 
-    WikitextParserState.recursionDepth.set(currentDepth + 1)
-    try {
-        val hrChar = '─'
-        val input = this
-        var i = 0
-        var number = 1 // Count for numbered lists
+    val hrChar = '─'
+    val input = this
+    var i = 0
+    var number = 1 // Count for numbered lists
 
-        var italic = false
-        var bold = false
+    var italic = false
+    var bold = false
 
-        val twas: String.() -> AnnotatedString = {
-            this.toWikitextAnnotatedString(
-                colorScheme,
-                typography,
-                loadPage,
-                fontSize,
-                showRef = showRef
-            )
-        }
+    val twas: String.() -> AnnotatedString = {
+        this.toWikitextAnnotatedString(
+            colorScheme,
+            typography,
+            loadPage,
+            fontSize,
+            references = references,
+            depth = depth + 1,
+            showRef = showRef
+        )
+    }
 
-        val twasNoNewline: String.() -> AnnotatedString = {
-            this.toWikitextAnnotatedString(
-                colorScheme,
-                typography,
-                loadPage,
-                fontSize,
-                newLine = false,
-                showRef = showRef
-            )
-        }
+    val twasNoNewline: String.() -> AnnotatedString = {
+        this.toWikitextAnnotatedString(
+            colorScheme,
+            typography,
+            loadPage,
+            fontSize,
+            newLine = false,
+            references = references,
+            depth = depth + 1,
+            showRef = showRef
+        )
+    }
 
-        return buildAnnotatedString {
-            while (i < input.length) {
-                if (input[i] != '#') number = 1
-                when (input[i]) {
+    return buildAnnotatedString {
+        while (i < input.length) {
+            if (input[i] != '#') number = 1
+            when (input[i]) {
                 ' ' ->
                     if ((getOrNull(i - 1) == '\n' || i == 0) && !inIndentCode) {
-                        val curr = substring(i + 1).substringBefore('\n')
+                        val curr = input.sliceBefore(i + 1, '\n')
                         withStyle(
                             SpanStyle(
                                 fontFamily = FontFamily.Monospace,
@@ -155,6 +150,8 @@ fun String.toWikitextAnnotatedString(
                                     loadPage,
                                     fontSize,
                                     inIndentCode = true,
+                                    references = references,
+                                    depth = depth + 1,
                                     showRef = showRef
                                 )
                             )
@@ -163,126 +160,88 @@ fun String.toWikitextAnnotatedString(
                     } else append(input[i])
 
                 '<' -> {
-                    val currSubstring = input.substring(i)
                     when {
-                        currSubstring.startsWith("<nowiki>") -> {
+                        input.startsWith("<nowiki>", i) -> {
                             val curr =
-                                currSubstring.substringBefore("</nowiki>").substringAfter('>')
+                                input.tagContent(i, "</nowiki>")
                             append(curr)
                             i += 8 + curr.length + 8
                         }
 
-                        currSubstring.startsWith("<ref", ignoreCase = true) -> {
-                            // Handle references
-                            // When a reference footnote is clicked, the showRef lambda is called
-                            val open = currSubstring.substringMatchingParen('<', '>')
-                            val refName = open
-                                .substringAfter("name=")
-                                .removeSuffix(">")
-                                .trim(' ', '"', '/')
+                        input.startsWith("<ref", i, ignoreCase = true) -> {
+                            val open = input.substringMatchingParen('<', '>', i)
+                            val citation: String
+                            val index: Int
                             if (open.getOrNull(4) == '>') {
-                                // Style 1: Plain reference without named references
-                                val curr =
-                                    currSubstring.substringBefore("</ref>").substringAfter('>')
-                                withLink(
-                                    LinkAnnotation.Url(
-                                        "",
-                                        TextLinkStyles(
-                                            SpanStyle(color = colorScheme.primary)
-                                        )
-                                    ) {
-                                        showRef(curr)
-                                    }
-                                ) {
-                                    append("<sup>$refCount </sup>".twas())
-                                    refListIndex[refCount] = curr
-                                    refCount++
-                                }
-                                i += 5 + curr.length + 5
-                            } else if (open.endsWith("/>")) {
-                                // Style 2: reference that refers to a named reference
-                                val refWt = refList[refName] ?: ""
-                                if (refListCount[refWt] == null) {
-                                    refListCount[refWt] = refCount
-                                    refListIndex[refCount] = refWt
-                                    refCount++
-                                }
-                                withLink(
-                                    LinkAnnotation.Url(
-                                        "",
-                                        TextLinkStyles(
-                                            SpanStyle(color = colorScheme.primary)
-                                        )
-                                    ) {
-                                        showRef(refWt)
-                                    }
-                                ) { append("<sup>${refListCount[refWt]} </sup>".twas()) }
-                                i += open.length - 1
+                                citation = input.tagContent(i, "</ref>")
+                                index = references.add(citation)
+                                i += 5 + citation.length + 5
                             } else {
-                                // Style 3: Names reference definition
-                                val refWt = refList[refName] ?: ""
-                                if (refListCount[refWt] == null) {
-                                    refListCount[refWt] = refCount
-                                    refList[refName]
-                                    refCount++
-                                }
-                                withLink(
-                                    LinkAnnotation.Url(
-                                        "",
-                                        TextLinkStyles(
-                                            SpanStyle(color = colorScheme.primary)
-                                        )
-                                    ) {
-                                        showRef(refWt)
-                                    }
-                                ) { append("<sup>${refListCount[refWt]} </sup>".twas()) }
-                                i += currSubstring.substringBefore("</ref>").length + 5
+                                val name = open.substringAfter("name=").removeSuffix(">")
+                                    .trim(' ', '"', '/')
+                                citation = references.named[name].orEmpty()
+                                index = references.numberFor(citation)
+                                i = if (open.endsWith("/>")) i + open.length - 1
+                                else input.endBefore("</ref>", i) + 5
+                            }
+                            withLink(
+                                LinkAnnotation.Url(
+                                    "",
+                                    TextLinkStyles(SpanStyle(color = colorScheme.primary))
+                                ) { showRef(citation) }
+                            ) {
+                                withStyle(
+                                    SpanStyle(
+                                        baselineShift = BaselineShift.Superscript,
+                                        fontSize = (fontSize - 4).sp
+                                    )
+                                ) { append("$index ") }
                             }
                         }
 
-                        currSubstring.startsWith("<br", ignoreCase = true) -> {
+                        input.startsWith("<br", i, ignoreCase = true) -> {
                             append('\n')
-                            i += currSubstring.substringBefore('>').length
+                            i = input.endBefore(">", i)
                         }
 
-                        currSubstring.startsWith("<hr", ignoreCase = true) -> {
+                        input.startsWith("<hr", i, ignoreCase = true) -> {
                             append('\n')
                             repeat(5) { append(hrChar) }
                             append('\n')
-                            i += currSubstring.substringBefore('>').length
+                            i = input.endBefore(">", i)
                         }
 
-                        currSubstring.startsWith("<u>") -> {
-                            val curr = currSubstring.substringBefore("</u>").substringAfter('>')
+                        input.startsWith("<u>", i) -> {
+                            val curr = input.tagContent(i, "</u>")
                             withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
                                 append(curr.twasNoNewline())
                             }
                             i += 3 + curr.length + 3
                         }
 
-                        currSubstring.startsWith("<div") -> {
-                            val divTag = currSubstring.substringBefore('>')
-                            val curr = currSubstring.substringBefore("</div>").substringAfter('>')
+                        input.startsWith("<div", i) -> {
+                            val divTag = input.sliceBefore(i, ">")
+                            val curr = input.tagContent(i, "</div>")
                             append(
                                 curr.twasNoNewline()
                             )
                             i += divTag.length + 1 + curr.length + 5
                         }
 
-                        currSubstring.startsWith("<section") -> {
-                            val curr = currSubstring.substringBefore('>')
+                        input.startsWith("<section", i) -> {
+                            val curr = input.sliceBefore(i, ">")
                             i += curr.length
                         }
 
-                        currSubstring.startsWith("<noinclude>") -> {
+                        input.startsWith("<noinclude>", i) -> {
                             val curr =
-                                currSubstring.substringBefore("</noinclude>").substringAfter('>')
+                                input.tagContent(i, "</noinclude>")
                             append(curr.twasNoNewline())
                             i += 11 + curr.length + 11
                         }
 
-                        currSubstring.startsWith("<code>") -> {
-                            val curr = currSubstring.substringBefore("</code>").substringAfter('>')
+                        input.startsWith("<code>", i) -> {
+                            val curr = input.tagContent(i, "</code>")
                             withStyle(
                                 SpanStyle(
                                     fontFamily = FontFamily.Monospace,
@@ -292,21 +251,20 @@ fun String.toWikitextAnnotatedString(
                             i += 6 + curr.length + 6
                         }
 
-                        currSubstring.startsWith("<syntaxhighlight") -> {
+                        input.startsWith("<syntaxhighlight", i) -> {
                             val curr =
-                                currSubstring.substringBefore("</syntaxhighlight>")
-                                    .substringAfter('>')
+                                input.tagContent(i, "</syntaxhighlight>")
                             withStyle(
                                 SpanStyle(
                                     fontFamily = FontFamily.Monospace,
                                     color = colorScheme.onSurfaceVariant
                                 )
                             ) { append(curr) }
-                            i += currSubstring.substringBefore('>').length + curr.length + 18
+                            i = input.endBefore(">", i) + curr.length + 18
                         }
 
-                        currSubstring.startsWith("<sub>") -> {
-                            val curr = currSubstring.substringBefore("</sub>").substringAfter('>')
+                        input.startsWith("<sub>", i) -> {
+                            val curr = input.tagContent(i, "</sub>")
                             withStyle(
                                 SpanStyle(
                                     baselineShift = BaselineShift.Subscript,
@@ -316,14 +274,14 @@ fun String.toWikitextAnnotatedString(
                             i += 5 + curr.length + 5
                         }
 
-                        currSubstring.startsWith("<var>") -> {
-                            val curr = currSubstring.substringBefore("</var>").substringAfter('>')
+                        input.startsWith("<var>", i) -> {
+                            val curr = input.tagContent(i, "</var>")
                             append("''$curr''".twasNoNewline())
                             i += 5 + curr.length + 5
                         }
 
-                        currSubstring.startsWith("<sup>") -> {
-                            val curr = currSubstring.substringBefore("</sup>").substringAfter('>')
+                        input.startsWith("<sup>", i) -> {
+                            val curr = input.tagContent(i, "</sup>")
                             withStyle(
                                 SpanStyle(
                                     baselineShift = BaselineShift.Superscript,
@@ -333,21 +291,20 @@ fun String.toWikitextAnnotatedString(
                             i += 5 + curr.length + 5
                         }
 
-                        currSubstring.startsWith("<small>") -> {
-                            val curr = currSubstring.substringBefore("</small>").substringAfter('>')
+                        input.startsWith("<small>", i) -> {
+                            val curr = input.tagContent(i, "</small>")
                             withStyle(SpanStyle(fontSize = (fontSize - 4).sp)) {
                                 append(curr.twasNoNewline())
                             }
                             i += 7 + curr.length + 7
                         }
 
-                        currSubstring.lowercase().startsWith("<math") -> {
-                            val lowerSubstring = currSubstring.lowercase()
-                            val closeIndex = lowerSubstring.indexOf("</math>")
-                            if (closeIndex != -1) {
-                                val openTag = currSubstring.substringBefore('>')
-                                val content = currSubstring.substring(openTag.length + 1, closeIndex)
-                                val isDisplay = openTag.lowercase().contains("display")
+                        input.startsWith("<math", i, ignoreCase = true) -> {
+                            val closeIndex = input.indexOf("</math>", i, ignoreCase = true)
+                            val openEnd = input.indexOf('>', i)
+                            if (openEnd in i until closeIndex) {
+                                val content = input.substring(openEnd + 1, closeIndex)
+                                val isDisplay = input.substring(i, openEnd).contains("display", true)
 
                                 if (isDisplay) {
                                     append("\t\t")
@@ -362,15 +319,15 @@ fun String.toWikitextAnnotatedString(
                                 withStyle(SpanStyle(fontFamily = FontFamily.Serif)) {
                                     append(converted)
                                 }
-                                i += closeIndex + 6 // +6 because loop will add +1
+                                i = closeIndex + 6 // +6 because loop will add +1
                             } else {
                                 append(input[i])
                             }
                         }
 
-                        currSubstring.startsWith("<blockquote") -> {
+                        input.startsWith("<blockquote", i) -> {
                             val curr =
-                                currSubstring.substringBefore("</blockquote>").substringAfter('>')
+                                input.tagContent(i, "</blockquote>")
                             withStyle(
                                 ParagraphStyle(
                                     textIndent = TextIndent(
@@ -388,8 +345,8 @@ fun String.toWikitextAnnotatedString(
                             i += 12 + curr.length + 13
                         }
 
-                        currSubstring.startsWith("<!--") -> {
-                            val curr = currSubstring.substringMatchingParen('<', '>')
+                        input.startsWith("<!--", i) -> {
+                            val curr = input.substringMatchingParen('<', '>', i)
                             i += curr.length - 1
                         }
 
@@ -403,12 +360,9 @@ fun String.toWikitextAnnotatedString(
                     if (input.getOrNull(i + 1) == '{') {
                         val currSubstring =
                             substringMatchingParen('{', '}', i).substringBeforeLast("}}")
+                        val refTemplate = refTemplates.firstOrNull { currSubstring.startsWith(it, true) }
                         when {
-                            refTemplates.fastAny { item ->
-                                currSubstring
-                                    .startsWith(item, ignoreCase = true)
-                                    .also { if (it) refTemplate = item }
-                            } -> {
+                            refTemplate != null -> {
                                 val text =
                                     if (currSubstring.startsWith("$refTemplate book", true)) {
                                         val params = mutableMapOf<String, String>()
@@ -1308,11 +1262,8 @@ fun String.toWikitextAnnotatedString(
                             }
 
                             currSubstring.startsWith("{{reflist", true) -> {
-                                val reflist = refListIndex
-                                    .toSortedMap()
-                                    .map { "${it.key}.\t\t${it.value}" }
-
-                                reflist.fastForEach {
+                                for (n in references.entries.indices) {
+                                    val entry = references.entries[n]
                                     withStyle(
                                         ParagraphStyle(
                                             textIndent = TextIndent(restLine = 27.sp),
@@ -1322,7 +1273,7 @@ fun String.toWikitextAnnotatedString(
                                                 trim = LineHeightStyle.Trim.None
                                             )
                                         )
-                                    ) { append(it.twas()) }
+                                    ) { append("${n + 1}.\t\t$entry".twas()) }
                                 }
                             }
 
@@ -1344,8 +1295,8 @@ fun String.toWikitextAnnotatedString(
                 '*' ->
                     if ((i == 0 || input.getOrNull(i - 1) == '\n') && newLine) {
                         val bulletCount =
-                            input.substring(i).substringBefore(' ').count { it == '*' }
-                        val curr = input.substring(i).substringBefore('\n')
+                            input.sliceBefore(i, ' ').count { it == '*' }
+                        val curr = input.sliceBefore(i, '\n')
                         withStyle(
                             ParagraphStyle(
                                 textIndent = TextIndent(restLine = (12 * bulletCount).sp),
@@ -1367,8 +1318,8 @@ fun String.toWikitextAnnotatedString(
                 '#' ->
                     if ((i == 0 || input.getOrNull(i - 1) == '\n') && newLine) {
                         val bulletCount =
-                            input.substring(i).substringBefore(' ').count { it == '#' }
-                        val curr = input.substring(i).substringBefore('\n')
+                            input.sliceBefore(i, ' ').count { it == '#' }
+                        val curr = input.sliceBefore(i, '\n')
                         withStyle(
                             ParagraphStyle(
                                 textIndent = TextIndent(restLine = (27 * bulletCount).sp),
@@ -1392,20 +1343,20 @@ fun String.toWikitextAnnotatedString(
                     if (input.getOrNull(i + 1) == '=' && input.getOrNull(i + 2) == '=') {
                         if (input.getOrNull(i + 3) == '=') {
                             if (input.getOrNull(i + 4) == '=') { // h5
-                                val curr = input.substring(i + 5).substringBefore("=====")
+                                val curr = input.sliceBefore(i + 5, "=====")
                                 withStyle(typography.titleMedium.toSpanStyle()) {
                                     append(curr.trim().twas())
                                 }
                                 i += 4 + curr.length + 5
                             } else { // h4
-                                val curr = input.substring(i + 4).substringBefore("====")
+                                val curr = input.sliceBefore(i + 4, "====")
                                 withStyle(typography.titleLarge.toSpanStyle()) {
                                     append("${curr.trim()}\n".twas())
                                 }
                                 i += 3 + curr.length + 4
                             }
                         } else { // h3
-                            val curr = input.substring(i + 3).substringBefore("===")
+                            val curr = input.sliceBefore(i + 3, "===")
                             withStyle(typography.headlineSmall.toSpanStyle()) {
                                 append("${curr.trim()}\n".twas())
                             }
@@ -1436,7 +1387,7 @@ fun String.toWikitextAnnotatedString(
 
                 '[' ->
                     if (input.getOrNull(i + 1) == '[') {
-                        val curr = input.substring(i + 2).substringBefore("]]")
+                        val curr = input.sliceBefore(i + 2, "]]")
                         if (!curr.startsWith("File:", ignoreCase = true)) {
                             val rawTarget = curr.substringBefore('|')
                             val target = rawTarget.linkArgument().removePrefix(":")
@@ -1452,7 +1403,9 @@ fun String.toWikitextAnnotatedString(
                                     loadPage(target.substringBefore('#'))
                                 }
                             ) {
-                                append(label.twas())
+                                if (label.startsWith(' ') || label.any { it in "<{&*#='[\n" }) {
+                                    append(label.twas())
+                                } else append(label)
                             }
                             i += 1 + curr.length + 2
                         } else i += substringMatchingParen('[', ']', i).length - 1
@@ -1476,13 +1429,20 @@ fun String.toWikitextAnnotatedString(
                         i += linkText.length - 1
                     } else append(input[i])
 
-                else -> append(input[i])
+                else -> {
+                    val start = i
+                    while (i + 1 < input.length) {
+                        when (input[i + 1]) {
+                            '<', '{', '&', '*', '#', '=', '\'', '[' -> break
+                            ' ' -> if (input[i] == '\n') break
+                        }
+                        i++
+                    }
+                    append(input, start, i + 1)
+                }
             }
             i++
         }
-    }
-    } finally {
-        WikitextParserState.recursionDepth.set(currentDepth)
     }
 }
 
@@ -1503,56 +1463,71 @@ fun String.substringMatchingParen(
     }
 
     return if (i < length) this.substring(startIndex, i + 1)
-    else this
+    else substring(startIndex)
 }
 
-fun String.buildRefList() {
-    var i = 0
-    while (i < this.length) {
-        if (this[i] == '<') {
-            if (this.substring(i, min(i + 10, this.length)).startsWith("<ref name")) {
-                val open = this.substringMatchingParen('<', '>', i)
-                if (!open.endsWith("/>")) {
-                    val refWt = this.substring(i).substringBefore("</ref>").substringAfter('>')
-                    val refName = open.substringAfter("name=").removeSuffix(">").trim('"', ' ')
-                    refList[refName] = refWt
-                }
-            }
+private fun String.endBefore(delimiter: String, start: Int): Int =
+    indexOf(delimiter, start).let { if (it < 0) length else it }
+
+private fun String.sliceBefore(start: Int, delimiter: String): String =
+    substring(start, endBefore(delimiter, start))
+
+private fun String.sliceBefore(start: Int, delimiter: Char): String =
+    substring(start, indexOf(delimiter, start).let { if (it < 0) length else it })
+
+private fun String.tagContent(start: Int, closingTag: String): String {
+    val end = endBefore(closingTag, start)
+    val openEnd = indexOf('>', start)
+    return substring(if (openEnd in start until end) openEnd + 1 else start, end)
+}
+
+fun String.buildRefList(): ArticleReferences {
+    val references = ArticleReferences()
+    var i = indexOf("<ref name")
+    while (i >= 0) {
+        val open = substringMatchingParen('<', '>', i)
+        if (!open.endsWith("/>")) {
+            val refName = open.substringAfter("name=").removeSuffix(">").trim('"', ' ')
+            references.named[refName] = tagContent(i, "</ref>")
         }
-        i++
+        i = indexOf("<ref name", i + 9)
     }
+    return references
 }
 
 fun String.splitNotInBraces(delimiter: Char, open: Char = '[', close: Char = ']'): List<String> {
     var stack = 0
     val out = mutableListOf<String>()
-    var curr = ""
-
-    for (c in this) {
+    var start = 0
+    for (i in indices) {
+        val c = this[i]
         if (c == open) stack++
         else if (c == close) stack--
 
         if (c == delimiter && stack == 0) {
-            out.add(curr)
-            curr = ""
-        } else {
-            curr += c
+            out.add(substring(start, i))
+            start = i + 1
         }
     }
-
-    if (curr.isNotEmpty()) {
-        out.add(curr)
-    }
-
+    if (start < length) out.add(substring(start))
     return out
 }
 
+/** One instance per article, shared by its sections and nested markup only. */
+class ArticleReferences {
+    internal val named = mutableMapOf<String, String>()
+    internal val entries = mutableListOf<String>()
+    private val numbers = mutableMapOf<String, Int>()
+
+    internal fun add(text: String): Int {
+        entries.add(text)
+        return entries.size
+    }
+
+    internal fun numberFor(text: String) = numbers.getOrPut(text) { add(text) }
+}
+
 object ReferenceData {
-    var refCount = 1
-    val refList = mutableMapOf<String, String>()
-    val refListIndex = mutableMapOf<Int, String>()
-    val refListCount = mutableMapOf<String, Int>()
-    var refTemplate = "{{cite"
     val refTemplates = listOf("{{cite", "{{lien", "{{cita|")
     val infoboxTemplates = listOf("{{infobox", "{{taxobox", "{{Automatic taxobox", "{{Картка")
 }

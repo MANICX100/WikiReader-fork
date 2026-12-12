@@ -1,31 +1,29 @@
 package org.nsh07.wikireader.parser
 
-/**
- * Remove/simplify parts of wikitext
- *
- * @param wikitext Source Wikitext to clean up
- */
+private val comments = Regex("<!--.+?-->")
+private val onlyInclude = Regex("</?onlyinclude>", RegexOption.IGNORE_CASE)
+private val noInclude = Regex("</?noinclude>", RegexOption.IGNORE_CASE)
+private val section = Regex("""<section\s+(?:begin|end)\s*=.*?/>""", RegexOption.IGNORE_CASE)
+private val indentedMath = Regex("""^:+\s*<math(?![^>]*display)""", RegexOption.MULTILINE)
+private val nobilityTable = Regex(
+    """\{\{nobility table header.*?\}\}""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+)
+
+/** Remove or simplify markup before splitting an article into sections. */
 fun cleanUpWikitext(wikitext: String): String {
-    return expandEpisodeTables(wikitext)
-        .replace("<!--.+?-->".toRegex(), "")
-        .replace("</?onlyinclude>".toRegex(RegexOption.IGNORE_CASE), "")
-        .replace("</?noinclude>".toRegex(RegexOption.IGNORE_CASE), "")
-        .replace(
-            "<section\\s+(?:begin|end)\\s*=.*?/>".toRegex(RegexOption.IGNORE_CASE),
-            ""
-        )
-        .replace("== \n", "==\n")
-        // Convert colon-indented math to display math for proper block rendering
-        // This ensures math like ": <math>formula</math>" is extracted as a block element
-        .replace(
-            "^:+\\s*<math(?![^>]*display)".toRegex(RegexOption.MULTILINE),
-            "<math display=\"block\""
-        )
-        .replace(
-            "\\{\\{nobility table header.*?\\}\\}"
-                .toRegex(setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)),
-            "{| class=\"wikitable\"\n"
-        )
+    var text = if ("{{" in wikitext) expandEpisodeTables(wikitext) else wikitext
+    if ('<' in text) {
+        if ("<!--" in text) text = text.replace(comments, "")
+        if (text.contains("include>", ignoreCase = true)) {
+            text = text.replace(onlyInclude, "").replace(noInclude, "")
+        }
+        text = text.replace(section, "")
+    }
+    text = text.replace("== \n", "==\n")
+    if ("<math" in text) text = text.replace(indentedMath, "<math display=\"block\"")
+    if ("{{" in text) text = text.replace(nobilityTable, "{| class=\"wikitable\"\n")
+    return text
 }
 
 /**

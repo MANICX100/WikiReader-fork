@@ -19,8 +19,8 @@ android {
         applicationId = "org.nsh07.wikireader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 53
-        versionName = "2.5.5"
+        versionCode = 54
+        versionName = "2.5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -32,6 +32,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("standaloneFork").isPresent) {
+                applicationIdSuffix = ".fork"
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -53,6 +58,9 @@ android {
     ksp {
         arg("room.schemaLocation", "$projectDir/schemas")
     }
+    // Run the shared parser and data tests on Android as well.
+    sourceSets.getByName("androidTest").java.srcDir("src/test/java")
+
     buildFeatures {
         compose = true
         buildConfig = true

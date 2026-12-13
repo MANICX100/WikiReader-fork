@@ -54,8 +54,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlinx.coroutines.launch
 import org.nsh07.wikireader.data.WikiPhoto
 
@@ -64,6 +62,7 @@ import org.nsh07.wikireader.data.WikiPhoto
 @Composable
 fun FullScreenImage(
     photo: WikiPhoto?,
+    thumbnail: WikiPhoto?,
     photoDesc: String?,
     sharedScope: SharedTransitionScope,
     title: String,
@@ -80,13 +79,7 @@ fun FullScreenImage(
     val insetsController = remember { WindowCompat.getInsetsController(window, view) }
 
     val contentScale = ContentScale.Crop
-    val painter = rememberAsyncImagePainter(
-        model = ImageRequest.Builder(context)
-            .data(photo?.source)
-            .crossfade(true)
-            .build(),
-        contentScale = contentScale,
-    )
+    val painter = rememberArticlePainter(photo, thumbnail, VIEWER_SIZE)
 
     DisposableEffect(null) {
         if (!view.isInEditMode) {
@@ -255,10 +248,7 @@ fun FullScreenArticleImage(
     val contentScale = ContentScale.Fit
 
     val painter = rememberAsyncImagePainter(
-        model = ImageRequest.Builder(context)
-            .data(uri)
-            .crossfade(true)
-            .build(),
+        model = articleImageRequest(context, uri, VIEWER_SIZE),
         contentScale = contentScale,
     )
 

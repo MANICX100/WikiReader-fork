@@ -15,12 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import org.nsh07.wikireader.data.WikiPhoto
 import org.nsh07.wikireader.ui.theme.WRShapeDefaults.cardShape
 
@@ -39,6 +35,7 @@ import org.nsh07.wikireader.ui.theme.WRShapeDefaults.cardShape
 @Composable
 fun SharedTransitionScope.ImageCard(
     photo: WikiPhoto?,
+    thumbnail: WikiPhoto?,
     title: String,
     animatedVisibilityScope: AnimatedVisibilityScope,
     showPhoto: Boolean,
@@ -46,43 +43,35 @@ fun SharedTransitionScope.ImageCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    if (photo == null || !showPhoto) return
 
     val contentScale = ContentScale.Crop
-    val painter = rememberAsyncImagePainter(
-        model = ImageRequest.Builder(context)
-            .data(photo?.source)
-            .crossfade(true)
-            .build(),
-        contentScale = contentScale,
-    )
+    val painter = rememberArticlePainter(photo, thumbnail, CARD_SIZE)
     val painterState by painter.state.collectAsStateWithLifecycle()
 
-    if (photo != null && showPhoto) {
-        Card(
-            onClick = onClick,
-            colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
-            shape = cardShape,
-            modifier = modifier
-                .padding(horizontal = 16.dp)
-                .widthIn(max = 512.dp)
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
+        shape = cardShape,
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .widthIn(max = 512.dp)
+            .fillMaxWidth()
+    ) {
+        PageImage(
+            photo = photo,
+            photoDesc = title,
+            painter = painter,
+            painterState = painterState,
+            contentScale = contentScale,
+            background = background,
+            modifier = Modifier
+                .sharedBounds(
+                    sharedContentState = rememberSharedContentState(photo.source),
+                    animatedVisibilityScope = animatedVisibilityScope
+                )
                 .fillMaxWidth()
-        ) {
-            PageImage(
-                photo = photo,
-                photoDesc = title,
-                painter = painter,
-                painterState = painterState,
-                contentScale = contentScale,
-                background = background,
-                modifier = Modifier
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(photo.source),
-                        animatedVisibilityScope = animatedVisibilityScope
-                    )
-                    .fillMaxWidth()
-                    .clip(cardShape)
-            )
-        }
+                .clip(cardShape)
+        )
     }
 }

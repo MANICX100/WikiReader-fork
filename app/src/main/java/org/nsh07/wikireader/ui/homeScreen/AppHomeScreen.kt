@@ -333,6 +333,7 @@ fun AppHomeScreen(
                                 backStack.add(
                                     HomeSubscreen.Image.FullScreenImage(
                                         photo = entry.photo,
+                                        thumbnail = entry.thumbnail,
                                         photoDesc = entry.photoDesc,
                                         title = entry.title,
                                         background = preferencesState.imageBackground,
@@ -361,6 +362,7 @@ fun AppHomeScreen(
                     entry<HomeSubscreen.Image.FullScreenImage> {
                         FullScreenImage(
                             photo = it.photo,
+                            thumbnail = it.thumbnail,
                             photoDesc = it.photoDesc,
                             sharedScope = this@SharedTransitionLayout,
                             title = it.title,

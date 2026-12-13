@@ -161,6 +161,7 @@ fun PageContent(
                             if (photoDesc != null) {
                                 ImageCard(
                                     photo = photo,
+                                    thumbnail = content.thumbnail,
                                     title = content.title,
                                     animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                     showPhoto = !preferencesState.dataSaver,

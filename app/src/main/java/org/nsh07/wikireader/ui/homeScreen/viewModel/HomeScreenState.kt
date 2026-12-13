@@ -38,6 +38,7 @@ sealed class HomeSubscreen {
         val sections: List<Pair<Int, String>> = emptyList(),
         val listState: LazyListState = LazyListState(),
         val photo: WikiPhoto? = null,
+        val thumbnail: WikiPhoto? = null,
         val photoDesc: String? = null,
         val langs: List<WikiLang>? = null,
         val currentLang: String? = null,
@@ -58,6 +59,7 @@ sealed class HomeSubscreen {
     sealed class Image : HomeSubscreen() {
         data class FullScreenImage(
             val photo: WikiPhoto?,
+            val thumbnail: WikiPhoto? = null,
             val photoDesc: String?,
             val title: String,
             val background: Boolean,

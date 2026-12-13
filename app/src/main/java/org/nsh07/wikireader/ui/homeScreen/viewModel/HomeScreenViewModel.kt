@@ -421,6 +421,7 @@ class HomeScreenViewModel(
                         HomeSubscreen.Article(
                             title = apiResponse?.title ?: "Error",
                             photo = apiResponse?.photo,
+                            thumbnail = apiResponse?.thumbnail,
                             photoDesc = apiResponse?.description,
                             langs = apiResponse?.langs,
                             currentLang = setLang,
@@ -434,6 +435,7 @@ class HomeScreenViewModel(
                         backStack[backStack.lastIndex] = HomeSubscreen.Article(
                             title = apiResponse?.title ?: "Error",
                             photo = apiResponse?.photo,
+                            thumbnail = apiResponse?.thumbnail,
                             photoDesc = apiResponse?.description,
                             langs = apiResponse?.langs,
                             currentLang = setLang,
@@ -691,6 +693,7 @@ class HomeScreenViewModel(
                     HomeSubscreen.Article(
                         title = apiResponse?.title ?: "Error",
                         photo = apiResponse?.photo,
+                        thumbnail = apiResponse?.thumbnail,
                         photoDesc = apiResponse?.description,
                         langs = apiResponse?.langs,
                         currentLang = preferencesState.value.lang,

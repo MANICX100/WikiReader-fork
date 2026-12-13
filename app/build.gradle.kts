@@ -14,6 +14,11 @@ plugins {
 android {
     namespace = "org.nsh07.wikireader"
     compileSdk = 36
+    ndkVersion = "27.3.13750724"
+    externalNativeBuild.cmake {
+        path = file("src/main/c/CMakeLists.txt")
+        version = "3.22.1"
+    }
 
     defaultConfig {
         applicationId = "org.nsh07.wikireader"

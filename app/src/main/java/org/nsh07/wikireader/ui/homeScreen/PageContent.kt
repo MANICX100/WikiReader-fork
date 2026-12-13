@@ -30,12 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import kotlinx.coroutines.delay
 import org.nsh07.wikireader.data.WikiLang
+import org.nsh07.wikireader.parser.ReferenceRows
 import org.nsh07.wikireader.ui.homeScreen.viewModel.HomeAction
 import org.nsh07.wikireader.ui.homeScreen.viewModel.HomeSubscreen
 import org.nsh07.wikireader.ui.image.ImageCard
@@ -196,20 +197,26 @@ fun PageContent(
                         )
                     }
             }
-            itemsIndexed(
-                content.extract,
-                key = { i, it -> "$pageId.$lang#$i" }
-            ) { i: Int, it: List<AnnotatedString> ->// Expandable sections logic
-                if (i % 2 == 1)
+            for (i in 1..content.extract.lastIndex step 2) {
+                val body = content.extract.getOrElse(i + 1) { emptyList() }
+                val key = "$pageId.$lang#$i"
+                val position = i / 2 + 2
+
+                item(key = key) {
                     SelectionContainer {
                         ExpandableSection(
                             title = content.extract[i],
-                            body = content.extract.getOrElse(i + 1) { emptyList() },
+                            body = body,
                             lang = content.currentLang ?: "en",
                             fontSize = fontSize,
                             fontFamily = fontFamily,
                             sharedScope = sharedScope,
-                            expanded = preferencesState.expandedSections,
+                            expanded = if (body is ReferenceRows) position in content.expandedLists
+                                else preferencesState.expandedSections,
+                            onListToggle = if (body is ReferenceRows) ({
+                                if (position in content.expandedLists) content.expandedLists.remove(position)
+                                else content.expandedLists[position] = body.size
+                            }) else null,
                             darkTheme = colorScheme.isDark(),
                             dataSaver = preferencesState.dataSaver,
                             renderMath = preferencesState.renderMath,
@@ -219,6 +226,20 @@ fun PageContent(
                             showRef = { onAction(HomeAction.UpdateRef(it)) }
                         )
                     }
+                }
+                if (body is ReferenceRows && position in content.expandedLists) {
+                    itemsIndexed(body, key = { row, _ -> "$key.$row" }) { _, entry ->
+                        SelectionContainer {
+                            Text(
+                                text = entry,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontFamily = fontFamily,
+                                fontSize = fontSize.sp,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            )
+                        }
+                    }
+                }
             }
             item {
                 Spacer(Modifier.height(156.dp))

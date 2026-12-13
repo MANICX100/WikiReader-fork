@@ -413,6 +413,8 @@ fun String.toWikitextAnnotatedString(
                                             .twas()
                                     } else if (
                                         currSubstring.startsWith("$refTemplate web", true) ||
+                                        currSubstring.startsWith("$refTemplate magazine", true) ||
+                                        refTemplate.startsWith("{{citation") ||
                                         currSubstring.startsWith("$refTemplate news", true) ||
                                         currSubstring.startsWith("$refTemplate AV media", true) ||
                                         currSubstring.startsWith("$refTemplate press release", true)
@@ -551,9 +553,8 @@ fun String.toWikitextAnnotatedString(
                                 append("<small>TBA</small>".twas())
                             }
 
-                            currSubstring.startsWith("{{efn", ignoreCase = true) -> {
-                                val curr = currSubstring.substringAfter('|', "")
-                                curr.twas()
+                            currSubstring.startsWith("{{efn|", ignoreCase = true) -> {
+                                appendNote(currSubstring, references, colorScheme, fontSize, twas, showRef)
                             }
 
                             currSubstring.startsWith("{{convert", ignoreCase = true) ||
@@ -1261,20 +1262,10 @@ fun String.toWikitextAnnotatedString(
                                 }
                             }
 
-                            currSubstring.startsWith("{{reflist", true) -> {
-                                for (n in references.entries.indices) {
-                                    val entry = references.entries[n]
-                                    withStyle(
-                                        ParagraphStyle(
-                                            textIndent = TextIndent(restLine = 27.sp),
-                                            lineHeight = (24 * (fontSize / 16.0)).toInt().sp,
-                                            lineHeightStyle = LineHeightStyle(
-                                                alignment = LineHeightStyle.Alignment.Center,
-                                                trim = LineHeightStyle.Trim.None
-                                            )
-                                        )
-                                    ) { append("${n + 1}.\t\t$entry".twas()) }
-                                }
+                            depth == 0 && (currSubstring.startsWith("{{reflist", true) ||
+                                currSubstring.startsWith("{{notelist", true)) -> {
+                                references.rows(currSubstring.startsWith("{{notelist", true), fontSize, twas)
+                                    .forEach { append(it) }
                             }
 
                             else -> {
@@ -1389,10 +1380,10 @@ fun String.toWikitextAnnotatedString(
                     if (input.getOrNull(i + 1) == '[') {
                         val curr = input.sliceBefore(i + 2, "]]")
                         if (!curr.startsWith("File:", ignoreCase = true)) {
-                            val rawTarget = curr.substringBefore('|')
+                            val pipe = curr.indexOf('|')
+                            val rawTarget = if (pipe < 0) curr else curr.substring(0, pipe)
                             val target = rawTarget.linkArgument().removePrefix(":")
-                            val label = if ('|' in curr) curr.substringAfter('|').linkArgument()
-                            else rawTarget
+                            val label = if (pipe < 0) rawTarget else curr.substring(pipe + 1).linkArgument()
                             withLink(
                                 LinkAnnotation.Url(
                                     "",
@@ -1403,7 +1394,12 @@ fun String.toWikitextAnnotatedString(
                                     loadPage(target.substringBefore('#'))
                                 }
                             ) {
-                                if (label.startsWith(' ') || label.any { it in "<{&*#='[\n" }) {
+                                if (label.startsWith(' ') || label.any {
+                                    when (it) {
+                                        '<', '{', '&', '*', '#', '=', '\'', '[', '\n' -> true
+                                        else -> false
+                                    }
+                                }) {
                                     append(label.twas())
                                 } else append(label)
                             }
@@ -1516,6 +1512,8 @@ fun String.splitNotInBraces(delimiter: Char, open: Char = '[', close: Char = ']'
 /** One instance per article, shared by its sections and nested markup only. */
 class ArticleReferences {
     internal val named = mutableMapOf<String, String>()
+    internal val notes = mutableListOf<Note>()
+    internal val namedNotes = mutableMapOf<String, Note>()
     internal val entries = mutableListOf<String>()
     private val numbers = mutableMapOf<String, Int>()
 
@@ -1528,6 +1526,6 @@ class ArticleReferences {
 }
 
 object ReferenceData {
-    val refTemplates = listOf("{{cite", "{{lien", "{{cita|")
+    val refTemplates = listOf("{{cite", "{{lien", "{{cita|", "{{citation|", "{{citation |")
     val infoboxTemplates = listOf("{{infobox", "{{taxobox", "{{Automatic taxobox", "{{Картка")
 }

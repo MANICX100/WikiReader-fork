@@ -59,13 +59,16 @@ fun ExpandableSection(
     modifier: Modifier = Modifier,
     onLinkClick: (String) -> Unit,
     onGalleryImageClick: (String, String) -> Unit,
-    showRef: (String) -> Unit
+    showRef: (String) -> Unit,
+    onListToggle: (() -> Unit)? = null
 ) {
-    var expanded by rememberSaveable { mutableStateOf(expanded) }
-    val arrowRotation by animateFloatAsState(
-        if (expanded) 180f else 0f,
+    var localExpanded by rememberSaveable { mutableStateOf(expanded) }
+    val expanded = if (onListToggle == null) localExpanded else expanded
+    val angle = if (expanded) 180f else 0f
+    val arrowRotation = if (onListToggle != null) angle else animateFloatAsState(
+        angle,
         animationSpec = motionScheme.defaultSpatialSpec()
-    )
+    ).value
 
     Card(
         colors = CardDefaults.cardColors(
@@ -79,7 +82,7 @@ fun ExpandableSection(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(MaterialTheme.shapes.large)
-                .clickable(onClick = { expanded = !expanded })
+                .clickable(onClick = onListToggle ?: { localExpanded = !localExpanded })
         ) {
             Icon(
                 painterResource(R.drawable.keyboard_arrow_down),
@@ -111,7 +114,7 @@ fun ExpandableSection(
             )
         }
 
-        AnimatedVisibility(
+        if (onListToggle == null) AnimatedVisibility(
             expanded,
             enter = expandVertically(expandFrom = Alignment.CenterVertically) + fadeIn(),
             exit = shrinkVertically(shrinkTowards = Alignment.CenterVertically) + fadeOut()

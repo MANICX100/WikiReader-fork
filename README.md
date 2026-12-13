@@ -105,7 +105,9 @@ Download `app-debug.apk` from the [fork releases](https://github.com/MANICX100/W
 Starting with v3, the debug-signed APK uses `org.nsh07.wikireader.fork`. It installs alongside
 the original WikiReader and keeps its own settings, history and saved articles.
 
-Build and install on a physical Android device with USB debugging enabled. Replace `SERIAL`
+The build uses Android NDK 27.3.13750724 and CMake 3.22.1 for the explanatory note parser.
+Install both from Android Studio's SDK Manager. To build and install on a physical Android
+device with USB debugging enabled, replace `SERIAL`
 with the device serial from `adb devices -l`.
 
 ```sh

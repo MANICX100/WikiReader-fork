@@ -2,6 +2,7 @@ package org.nsh07.wikireader.ui.homeScreen.viewModel
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.AnnotatedString
@@ -15,6 +16,7 @@ import org.nsh07.wikireader.data.WikiLang
 import org.nsh07.wikireader.data.WikiPhoto
 import org.nsh07.wikireader.data.WikiPrefixSearchResult
 import org.nsh07.wikireader.data.WikiSearchResult
+import org.nsh07.wikireader.parser.ReferenceRows
 
 @Immutable
 data class AppSearchBarState(
@@ -43,8 +45,20 @@ sealed class HomeSubscreen {
         val langs: List<WikiLang>? = null,
         val currentLang: String? = null,
         val pageId: Int? = null,
-        val savedStatus: SavedStatus = SavedStatus.NOT_SAVED
-    ) : HomeSubscreen()
+        val savedStatus: SavedStatus = SavedStatus.NOT_SAVED,
+        val initiallyExpanded: Boolean = false,
+        val expandedLists: MutableMap<Int, Int> = mutableStateMapOf<Int, Int>().apply {
+            if (initiallyExpanded) {
+                for (i in 2..extract.lastIndex step 2) {
+                    if (extract[i] is ReferenceRows) put(i / 2 + 1, extract[i].size)
+                }
+            }
+        }
+    ) : HomeSubscreen() {
+        // The title and lead occupy the first two positions. Only open lists insert rows.
+        fun headingIndex(position: Int): Int = position +
+            expandedLists.entries.sumOf { (heading, count) -> if (heading < position) count else 0 }
+    }
 
     data class Feed(
         val tfa: FeedApiTFA? = null,

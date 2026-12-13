@@ -32,6 +32,18 @@ internal fun String.parseArticleSection(
     references: ArticleReferences,
     showRef: (String) -> Unit
 ): List<AnnotatedString> {
+    val first = indexOfFirst { !it.isWhitespace() }
+    val notes = startsWith("{{notelist", first, ignoreCase = true)
+    if ((notes || startsWith("{{reflist", first, ignoreCase = true)) &&
+        indexOf("}}", first).let { it >= 0 && it + 1 == indexOfLast { c -> !c.isWhitespace() } }
+    ) {
+        return references.rows(notes, fontSize) {
+            toWikitextAnnotatedString(
+                colorScheme, typography, loadPage, fontSize,
+                references = references, depth = 1, showRef = showRef
+            )
+        }
+    }
     val out = mutableListOf<AnnotatedString>()
     var start = 0
     var i = 0

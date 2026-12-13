@@ -428,7 +428,8 @@ class HomeScreenViewModel(
                             pageId = apiResponse?.pageId,
                             savedStatus = saved,
                             extract = parsedExtract,
-                            sections = articleSections
+                            sections = articleSections,
+                            initiallyExpanded = preferencesState.value.expandedSections
                         )
                     )
                     else
@@ -442,7 +443,8 @@ class HomeScreenViewModel(
                             pageId = apiResponse?.pageId,
                             savedStatus = saved,
                             extract = parsedExtract,
-                            sections = articleSections
+                            sections = articleSections,
+                            initiallyExpanded = preferencesState.value.expandedSections
                         )
 
                     _homeScreenState.update { currentState ->
@@ -700,7 +702,8 @@ class HomeScreenViewModel(
                         pageId = apiResponse?.pageId,
                         savedStatus = SavedStatus.SAVED,
                         extract = parsedExtract,
-                        sections = articleSections
+                        sections = articleSections,
+                        initiallyExpanded = preferencesState.value.expandedSections
                     )
                 )
 
@@ -723,7 +726,7 @@ class HomeScreenViewModel(
         val parsed = sections.mapIndexed { index, section ->
             val body = parseWikitext(section, references)
             if (index % 2 == 1) {
-                headings.add(index + 2 to body.joinToString("").parseAsHtml().toString())
+                headings.add(index / 2 + 2 to body.joinToString("").parseAsHtml().toString())
             }
             _homeScreenState.update {
                 it.copy(loadingProgress = (index + 1).toFloat() / sections.size)

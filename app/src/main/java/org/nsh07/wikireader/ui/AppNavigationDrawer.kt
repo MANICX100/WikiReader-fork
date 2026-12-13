@@ -313,6 +313,8 @@ private fun AppNavigationRailContent(
 
                 is HomeSubscreen.Article -> {
                     homeBackStackEntry.sections.fastForEach { section ->
+                        val start = homeBackStackEntry.headingIndex(section.first)
+                        val end = start + (homeBackStackEntry.expandedLists[section.first] ?: 0)
                         WideNavigationRailItem(
                             railExpanded = true,
                             label = {
@@ -323,12 +325,11 @@ private fun AppNavigationRailContent(
                                     modifier = Modifier.widthIn(max = boxWidth - 96.dp)
                                 )
                             },
-                            selected = homeBackStackEntry.listState.firstVisibleItemIndex == section.first ||
-                                    homeBackStackEntry.listState.firstVisibleItemIndex == section.first + 1,
+                            selected = homeBackStackEntry.listState.firstVisibleItemIndex in start..end,
                             onClick = {
                                 scope.launch {
                                     if (!expandedScreen) state.collapse()
-                                    homeBackStackEntry.listState.scrollToItem(section.first)
+                                    homeBackStackEntry.listState.scrollToItem(start)
                                 }
                             },
                             icon = {

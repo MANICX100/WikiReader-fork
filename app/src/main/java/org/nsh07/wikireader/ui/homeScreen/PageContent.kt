@@ -6,6 +6,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -94,6 +95,7 @@ fun PageContent(
     } // hide refresh indicator after a delay
 
     PullToRefreshBox(
+        modifier = modifier.fillMaxSize(),
         isRefreshing = isRefreshing,
         state = pullToRefreshState,
         onRefresh = {
@@ -113,13 +115,12 @@ fun PageContent(
         LazyColumn( // The article
             state = content.listState,
             contentPadding = insets,
-            modifier = modifier
-                .fillMaxSize()
+            modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxSize()
         ) {
             item(key = content.title + "#--header--") { // Title + Image/description
                 with(sharedScope) {
                     SelectionContainer {
-                        Column {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = content.title,
                                 style = MaterialTheme.typography.displaySmallEmphasized,
@@ -132,6 +133,7 @@ fun PageContent(
                                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                         zIndexInOverlay = 1f
                                     )
+                                    .fillMaxWidth()
                                     .padding(start = 16.dp, end = 16.dp, top = 16.dp)
                                     .animateContentSize(motionScheme.defaultSpatialSpec())
                             )
@@ -163,7 +165,6 @@ fun PageContent(
                                     photo = photo,
                                     thumbnail = content.thumbnail,
                                     title = content.title,
-                                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                     showPhoto = !preferencesState.dataSaver,
                                     onClick = onImageClick,
                                     background = preferencesState.imageBackground,

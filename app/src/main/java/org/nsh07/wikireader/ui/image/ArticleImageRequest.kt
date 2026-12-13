@@ -52,7 +52,7 @@ internal fun rememberArticlePainter(
     }
     return rememberAsyncImagePainter(
         model = remember(context, source, maxSide) { articleImageRequest(context, source, maxSide) },
-        contentScale = ContentScale.Crop,
+        contentScale = ContentScale.Fit,
         onError = { source = photo?.source }
     )
 }

@@ -36,7 +36,6 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -118,17 +117,14 @@ fun AppNavigationDrawer(
     )
 
     val compactScreen =
-        remember { !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) }
+        !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val expandedScreen =
-        remember { windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) }
+        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
-    val boxWidth = remember { 360.dp }
+    val boxWidth = 360.dp
 
-    LaunchedEffect(expandedScreen) {
-        scope.launch {
-            if (expandedScreen) state.expand()
-            else state.collapse()
-        }
+    LaunchedEffect(compactScreen, expandedScreen) {
+        if (expandedScreen) state.expand() else state.collapse()
     }
 
     Row(modifier = modifier) {

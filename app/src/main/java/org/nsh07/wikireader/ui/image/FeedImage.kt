@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
@@ -34,8 +36,7 @@ fun FeedImage(
     height: Int? = null,
     loadingIndicator: Boolean,
     background: Boolean,
-    colorFilter: ColorFilter? = null,
-    contentScale: ContentScale = ContentScale.Crop
+    colorFilter: ColorFilter? = null
 ) {
     val context = LocalContext.current
     val painter = rememberAsyncImagePainter(
@@ -43,42 +44,32 @@ fun FeedImage(
             .data(source)
             .crossfade(true)
             .build(),
-        contentScale = contentScale,
+        contentScale = ContentScale.Fit,
     )
 
     val painterState by painter.state.collectAsStateWithLifecycle()
+
+    val frame = (if (width != null && height != null && width > 0 && height > 0)
+        modifier.fillMaxWidth().aspectRatio(width.toFloat() / height)
+    else modifier.fillMaxSize())
+        .background(if (background) Color.White else Color.Transparent)
+        .padding(6.dp)
 
     when (painterState) {
         is AsyncImagePainter.State.Success -> {
             Image(
                 painter = painter,
                 contentDescription = description,
-                contentScale = contentScale,
+                contentScale = ContentScale.Fit,
                 colorFilter = colorFilter,
-                modifier =
-                    if (width != null && height != null)
-                        modifier
-                            .fillMaxWidth()
-                            .aspectRatio(width.toFloat() / height.toFloat())
-                            .background(if (background) Color.White else Color.Transparent)
-                    else
-                        modifier
-                            .fillMaxSize()
-                            .background(if (background) Color.White else Color.Transparent)
+                modifier = frame
             )
         }
 
         is AsyncImagePainter.State.Loading -> {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier =
-                    if (width != null && height != null)
-                        modifier
-                            .fillMaxWidth()
-                            .aspectRatio(width.toFloat() / height.toFloat())
-                    else
-                        modifier
-                            .fillMaxSize()
+                modifier = frame
             ) {
                 if (loadingIndicator) LoadingIndicator()
                 else CircularWavyProgressIndicator()
@@ -87,13 +78,7 @@ fun FeedImage(
 
         else -> {
             Spacer(
-                modifier =
-                    if (width != null && height != null)
-                        modifier
-                            .fillMaxWidth()
-                            .aspectRatio(width.toFloat() / height.toFloat())
-                    else
-                        modifier.fillMaxSize()
+                modifier = frame
             )
         }
     }

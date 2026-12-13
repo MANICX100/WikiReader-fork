@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -78,7 +79,6 @@ import androidx.core.text.parseAsHtml
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
-import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.launch
 import org.nsh07.wikireader.R
 import org.nsh07.wikireader.data.SavedStatus
@@ -111,7 +111,6 @@ import org.nsh07.wikireader.ui.shimmer.FeedLoader
  * @param onSettingsAction A lambda function to dispatch [SettingsAction] events to the SettingsViewModel.
  * @param insets The [PaddingValues] for handling system window insets.
  * This is used to adjust UI elements to avoid overlapping with system bars.
- * @param windowSizeClass The [WindowSizeClass] for adapting the layout to different screen sizes.
  * @param modifier The [Modifier] to be applied to the root container of the home screen.
  */
 @OptIn(
@@ -133,7 +132,6 @@ fun AppHomeScreen(
     onAction: (HomeAction) -> Unit,
     onSettingsAction: (SettingsAction) -> Unit,
     insets: PaddingValues,
-    windowSizeClass: WindowSizeClass,
     modifier: Modifier = Modifier
 ) {
     val clipboard = LocalClipboard.current
@@ -231,7 +229,9 @@ fun AppHomeScreen(
             rememberCarouselState(0) { (backStack[0] as HomeSubscreen.Feed).onThisDay!!.size }
         else null
 
-    Box(modifier = modifier) { // The container for all the composables in the home screen
+    BoxWithConstraints(modifier = modifier) {
+        // Measure the space left after the navigation rail, including during a fold.
+        val wideFeed = maxWidth >= 720.dp
         SharedTransitionLayout {
             NavDisplay(
                 backStack = backStack,
@@ -267,7 +267,8 @@ fun AppHomeScreen(
                         FeedShimmer(insets = insets)
                     }
 
-                    entry<HomeSubscreen.Feed> { entry ->
+                    // Keep saved navigation keys small and stable across article state copies.
+                    entry<HomeSubscreen.Feed>({ System.identityHashCode(it.listState) }) { entry ->
                         if (showLanguageSheet)
                             LanguageBottomSheet(
                                 recentLangs = recentLangs,
@@ -306,13 +307,13 @@ fun AppHomeScreen(
                                     )
                                 )
                             },
-                            windowSizeClass = windowSizeClass,
+                            expanded = wideFeed,
                             sharedScope = this@SharedTransitionLayout,
                             imageBackground = preferencesState.imageBackground
                         )
                     }
 
-                    entry<HomeSubscreen.Article> { entry ->
+                    entry<HomeSubscreen.Article>({ System.identityHashCode(it.listState) }) { entry ->
                         LaunchedEffect(entry.currentLang) {
                             if (entry.currentLang != null)
                                 onSettingsAction(SettingsAction.SaveLang(entry.currentLang))

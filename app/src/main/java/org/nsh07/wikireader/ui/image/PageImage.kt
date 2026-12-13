@@ -51,6 +51,7 @@ fun SharedTransitionScope.PageImage(
                     .then(modifier)
                     .aspectRatio(photo.width.toFloat() / photo.height.toFloat())
                     .background(if (background) Color.White else Color.Transparent)
+                    .padding(8.dp)
             )
         }
 
@@ -113,6 +114,7 @@ fun SharedTransitionScope.PageImage(
                     )
                     .then(modifier)
                     .background(if (background) Color.White else Color.Transparent)
+                    .padding(8.dp)
             )
         }
 

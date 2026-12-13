@@ -77,7 +77,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -481,7 +480,6 @@ fun AppSearchBar(
                                         if (it.thumbnail != null && !preferencesState.dataSaver)
                                             FeedImage(
                                                 source = it.thumbnail.source,
-                                                contentScale = ContentScale.Crop,
                                                 loadingIndicator = true,
                                                 background = preferencesState.imageBackground,
                                                 modifier = Modifier
@@ -542,7 +540,6 @@ fun AppSearchBar(
                                         if (it.thumbnail != null && !preferencesState.dataSaver)
                                             FeedImage(
                                                 source = it.thumbnail.source,
-                                                contentScale = ContentScale.Crop,
                                                 loadingIndicator = true,
                                                 background = preferencesState.imageBackground,
                                                 modifier = Modifier

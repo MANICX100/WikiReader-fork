@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -178,7 +177,6 @@ fun LazyItemScope.PrefixSearchResultListItem(
             if (item.thumbnail != null && !dataSaver)
                 FeedImage(
                     source = item.thumbnail.source,
-                    contentScale = ContentScale.Crop,
                     loadingIndicator = true,
                     background = imageBackground,
                     modifier = Modifier
@@ -276,7 +274,6 @@ fun LazyItemScope.SearchResultListItem(
             if (it.thumbnail != null && !dataSaver)
                 FeedImage(
                     source = it.thumbnail.source,
-                    contentScale = ContentScale.Crop,
                     loadingIndicator = true,
                     background = imageBackground,
                     modifier = Modifier

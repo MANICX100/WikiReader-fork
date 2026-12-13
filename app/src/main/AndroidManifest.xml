@@ -15,6 +15,7 @@
         tools:targetApi="36">
         <activity
             android:name="org.nsh07.wikireader.MainActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|density"
             android:exported="true"
             android:theme="@style/Theme.WikiReader.Starting">
             <intent-filter>

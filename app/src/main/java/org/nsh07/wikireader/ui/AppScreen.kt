@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -54,11 +55,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,6 +74,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
 import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.computeWindowSizeClass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -98,7 +103,29 @@ fun AppScreen(
 
     val preferencesState by settingsViewModel.preferencesState.collectAsStateWithLifecycle()
 
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val hinge = adaptiveInfo.windowPosture.hingeList.firstOrNull { it.isSeparating || it.isOccluding }
+    val windowSizeClass: WindowSizeClass
+    val pane: Modifier
+    if (hinge == null) {
+        windowSizeClass = adaptiveInfo.windowSizeClass
+        pane = modifier
+    } else {
+        // Keep controls and article images together on the larger unobstructed pane.
+        val size = LocalWindowInfo.current.containerSize
+        val area = readingPane(size, hinge.bounds, hinge.isVertical)
+        val density = LocalDensity.current
+        pane = with(density) {
+            modifier.absolutePadding(
+                area.left.toDp(), area.top.toDp(),
+                (size.width - area.right).toDp(), (size.height - area.bottom).toDp()
+            )
+        }
+        windowSizeClass = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(
+            area.width / density.density,
+            area.height / density.density
+        )
+    }
     val appSearchBarState by viewModel.appSearchBarState.collectAsStateWithLifecycle()
     val homeScreenState by viewModel.homeScreenState.collectAsStateWithLifecycle()
     val searchListState by viewModel.searchListState.collectAsStateWithLifecycle()
@@ -206,7 +233,7 @@ fun AppScreen(
                 restoreState = true
             }
         },
-        modifier = modifier.background(MaterialTheme.colorScheme.surface)
+        modifier = pane.background(MaterialTheme.colorScheme.surface)
     ) {
         val compactWindow =
             !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -348,7 +375,6 @@ fun AppScreen(
                         onSettingsAction = settingsViewModel::onAction,
                         setShowArticleLanguageSheet = { showArticleLanguageSheet = it },
                         insets = insets,
-                        windowSizeClass = windowSizeClass,
                         modifier = Modifier.fillMaxSize()
                     )
 
@@ -503,3 +529,14 @@ object SettingsScreen
 
 @Serializable
 object AboutScreen
+
+internal fun readingPane(size: IntSize, hinge: Rect, vertical: Boolean): Rect {
+    val width = size.width.toFloat()
+    val height = size.height.toFloat()
+    return when {
+        vertical && hinge.center.x < width / 2 -> Rect(hinge.right, 0f, width, height)
+        vertical -> Rect(0f, 0f, hinge.left, height)
+        hinge.center.y < height / 2 -> Rect(0f, hinge.bottom, width, height)
+        else -> Rect(0f, 0f, width, hinge.top)
+    }
+}

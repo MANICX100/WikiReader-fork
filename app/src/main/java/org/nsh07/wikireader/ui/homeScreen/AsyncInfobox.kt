@@ -88,7 +88,6 @@ fun AsyncInfobox(
             colors = cardColors,
             shape = shapes.largeIncreased,
             modifier = Modifier
-                .widthIn(max = 512.dp)
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
@@ -194,7 +193,6 @@ fun AsyncInfobox(
                                         lineHeight = (24 * (fontSize / 16.0)).toInt().sp,
                                         modifier = Modifier
                                             .padding(8.dp)
-                                            .widthIn(max = 256.dp)
                                             .weight(2f)
                                     )
                                 }

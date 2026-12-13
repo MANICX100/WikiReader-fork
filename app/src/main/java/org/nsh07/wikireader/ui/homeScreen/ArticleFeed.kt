@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.core.text.parseAsHtml
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.nsh07.wikireader.R
@@ -95,7 +94,7 @@ fun ArticleFeed(
     newsCarouselState: CarouselState?,
     otdCarouselState: CarouselState?,
     insets: PaddingValues,
-    windowSizeClass: WindowSizeClass,
+    expanded: Boolean,
     imageBackground: Boolean,
     loadPage: (String) -> Unit,
     refreshFeed: () -> Unit,
@@ -107,8 +106,6 @@ fun ArticleFeed(
     val pullToRefreshState = rememberPullToRefreshState()
     val listState = feedContent.listState
 
-    val expanded =
-        remember { windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) }
     val df = remember {
         CompactDecimalFormat.getInstance(
             configuration.getLocales().get(0),

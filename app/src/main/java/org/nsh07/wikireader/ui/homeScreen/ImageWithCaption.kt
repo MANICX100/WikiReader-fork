@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.text.style.TextAlign
@@ -71,9 +72,9 @@ fun SharedTransitionScope.ImageWithCaption(
                 )
                 .padding(horizontal = 16.dp)
                 .padding(top = 8.dp)
-                .clip(shape)
+                .clip(if (showCaption) shape else RectangleShape)
                 .animateContentSize()
-                .widthIn(max = 512.dp)
+                .widthIn(max = 720.dp)
                 .clickable(onClick = { onClick(uriHigh, description) })
         )
         if (showCaption)

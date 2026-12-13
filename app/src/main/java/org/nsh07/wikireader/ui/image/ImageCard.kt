@@ -1,6 +1,5 @@
 package org.nsh07.wikireader.ui.image
 
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.nsh07.wikireader.data.WikiPhoto
@@ -37,15 +38,18 @@ fun SharedTransitionScope.ImageCard(
     photo: WikiPhoto?,
     thumbnail: WikiPhoto?,
     title: String,
-    animatedVisibilityScope: AnimatedVisibilityScope,
     showPhoto: Boolean,
     background: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (photo == null || !showPhoto) return
+    if (photo == null || !showPhoto || photo.width <= 0 || photo.height <= 0) return
 
-    val contentScale = ContentScale.Crop
+    val maxHeight = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.height.toDp() * 0.6f
+    }
+    val maxWidth = minOf(720.dp, maxHeight * (photo.width.toFloat() / photo.height))
+    val contentScale = ContentScale.Fit
     val painter = rememberArticlePainter(photo, thumbnail, CARD_SIZE)
     val painterState by painter.state.collectAsStateWithLifecycle()
 
@@ -55,7 +59,7 @@ fun SharedTransitionScope.ImageCard(
         shape = cardShape,
         modifier = modifier
             .padding(horizontal = 16.dp)
-            .widthIn(max = 512.dp)
+            .widthIn(max = maxWidth)
             .fillMaxWidth()
     ) {
         PageImage(
@@ -66,10 +70,6 @@ fun SharedTransitionScope.ImageCard(
             contentScale = contentScale,
             background = background,
             modifier = Modifier
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(photo.source),
-                    animatedVisibilityScope = animatedVisibilityScope
-                )
                 .fillMaxWidth()
                 .clip(cardShape)
         )

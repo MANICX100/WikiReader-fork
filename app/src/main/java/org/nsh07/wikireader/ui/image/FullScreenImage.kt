@@ -78,7 +78,7 @@ fun FullScreenImage(
     val window = remember { (view.context as Activity).window }
     val insetsController = remember { WindowCompat.getInsetsController(window, view) }
 
-    val contentScale = ContentScale.Crop
+    val contentScale = ContentScale.Fit
     val painter = rememberArticlePainter(photo, thumbnail, VIEWER_SIZE)
 
     DisposableEffect(null) {
@@ -340,7 +340,7 @@ fun FullScreenArticleImage(
                     Image(
                         painter = painter,
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
                             .blur(32.dp)

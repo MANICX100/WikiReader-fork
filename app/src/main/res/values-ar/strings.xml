@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="snackbarUnableToLoadFeed">تعذر تحميل الموجز: %1$s</string>
-    <string name="app_name">قارئ ويكي</string>
+    <string name="app_name">WikiReader Continued</string>
     <string name="otherProjectsDesc">اطلع على مشاريعي الأخرى على جيثب</string>
     <string name="settingDataSaverDesc">تعطيل الصور والموجز. يمكن فتح صور الصفحة بالنقر على بطاقة الوصف.</string>
     <string name="about">حول</string>
@@ -91,7 +91,7 @@
     <string name="topArticlesOTD">أفضل مقالات اليوم</string>
     <string name="translate">ترجمة</string>
     <string name="wikipedia_logo">شعار ويكيبيديا</string>
-    <string name="translateDesc">ساعد في ترجمة قارئ ويكي إلى لغتك</string>
+    <string name="translateDesc">ساعد في ترجمة WikiReader Continued إلى لغتك</string>
     <string name="trendingArticles">المقالات الرائجة</string>
     <string name="unableToDeleteArticle">تعذر حذف المقال: %1$s</string>
     <string name="up_arrow">الانتقال إلى الأعلى</string>
@@ -102,7 +102,7 @@
     <string name="moreOptions">خيارات إضافية</string>
     <string name="savedArticles">المقالات المحفوظة</string>
     <string name="selectedLabel">محدد</string>
-    <string name="setAsDefaultDesc">يمكنك تعيين قارئ ويكي كتطبيقك الافتراضي لفتح روابط ويكيبيديا. انقر على الأزرار أدناه لمعرفة المزيد أو فتح الإعدادات.</string>
+    <string name="setAsDefaultDesc">يمكنك تعيين WikiReader Continued كتطبيقك الافتراضي لفتح روابط ويكيبيديا. انقر على الأزرار أدناه لمعرفة المزيد أو فتح الإعدادات.</string>
     <string name="settingBlackTheme">المظهر الأسود</string>
     <string name="version">الإصدار</string>
     <string name="settingImageBackground">خلفية الصورة</string>

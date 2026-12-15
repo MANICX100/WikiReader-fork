@@ -1,12 +1,12 @@
 app:
-  name: WikiReader
-  authors: Nishant Mishra
+  name: WikiReader Continued
+  authors: MANICX100 and Nishant Mishra
   category: readers
   commercial: false
   description: Android app for reading Wikipedia pages distraction-free
-  icon: https://raw.githubusercontent.com/nsh07/WikiReader/refs/heads/main/app/src/main/ic_launcher-playstore.png
-  id: org.nsh07.wikireader
+  icon: https://raw.githubusercontent.com/MANICX100/WikiReader-fork/refs/heads/main/app/src/main/ic_launcher-playstore.png
+  id: io.github.manicx100.wikireader
   type: curated
-  verified: true
+  verified: false
   releases:
-    url: https://github.com/nsh07/WikiReader/releases
+    url: https://github.com/MANICX100/WikiReader-fork/releases

@@ -1,0 +1,1 @@
+WikiReader Continued is an independent continuation of WikiReader. The new book icon and separate app ID let you keep both apps installed. This fork adds explanatory notes, faster reference lists, TV episode tables and layouts that adapt to foldable screens. Saved articles and settings stay with the app that created them.

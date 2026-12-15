@@ -30,8 +30,8 @@
     <string name="wikipedia_logo">विकिपीडिया का लोगो</string>
     <string name="settingBlackThemeDesc">पूर्णतः काले रंग की थीम का उपयोग करें</string>
     <string name="settingFontStyle">फ़ॉन्ट शैली</string>
-    <string name="setAsDefaultDesc">आप विकिपीडिया लिंक खोलने के लिए विकीरीडर को अपने डिफ़ॉल्ट ऐप के रूप में सेट कर सकते हैं। अधिक जानकारी या सेटिंग खोलने के लिए नीचे दिए गए बटन पर क्लिक करें।</string>
-    <string name="app_name">WikiReader</string>
+    <string name="setAsDefaultDesc">आप विकिपीडिया लिंक खोलने के लिए WikiReader Continued को अपने डिफ़ॉल्ट ऐप के रूप में सेट कर सकते हैं। अधिक जानकारी या सेटिंग खोलने के लिए नीचे दिए गए बटन पर क्लिक करें।</string>
+    <string name="app_name">WikiReader Continued</string>
     <string name="settingImmersiveModeDesc">स्क्रॉल करते समय सर्च बार और फ्लोटिंग एक्शन बटन छिपाएँ। छोटे स्क्रीन साइज़ पर डिफ़ॉल्ट रूप से सक्षम।</string>
     <string name="settingRenderMathDesc">इस सुविधा के लिए थोड़ी मात्रा में अतिरिक्त डेटा की आवश्यकता होती है। पठनीयता की कीमत पर ऐप की गति बढ़ाने के लिए इसे बंद करें।</string>
     <string name="fontStyleSansSerif">सैंस-सेरिफ़</string>
@@ -103,7 +103,7 @@
     <string name="topArticlesOTD">आज के प्रमुख लेख</string>
     <string name="articlesSize">%1$s लेख, %2$s भाषाएँ</string>
     <string name="translate">अनुवाद</string>
-    <string name="translateDesc">अपनी भाषा में विकीरीडर का अनुवाद करने में मदद करें</string>
+    <string name="translateDesc">अपनी भाषा में WikiReader Continued का अनुवाद करने में मदद करें</string>
     <string name="imageCounter">छवि %2$s में से %1$s</string>
     <string name="settingImageBackgroundDesc">पारदर्शी छवियों में एक सफेद पृष्ठभूमि जोड़ें। पृष्ठभूमि काले मोड में पठनीयता बढ़ाने में मदद कर सकती है।</string>
     <string name="settingImageBackground">छवि पृष्ठभूमि</string>

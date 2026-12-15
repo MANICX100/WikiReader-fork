@@ -3,7 +3,7 @@
     <string name="about">About</string>
     <string name="app">App</string>
     <string name="appTagline">Read Wikipedia pages distraction-free</string>
-    <string name="app_name">WikiReader</string>
+    <string name="app_name">WikiReader Continued</string>
     <string name="articleDeleted">Article deleted</string>
     <string name="articlesSize">%1$s articles, %2$s languages</string>
     <string name="author">Author</string>
@@ -73,7 +73,7 @@
     <string name="sections">Sections</string>
     <string name="selectedLabel">Selected</string>
     <string name="setAsDefault">Set as default</string>
-    <string name="setAsDefaultDesc">You can set WikiReader as your default app for opening Wikipedia links. Click on the buttons below to know more or open settings.</string>
+    <string name="setAsDefaultDesc">You can set WikiReader Continued as your default app for opening Wikipedia links. Click on the buttons below to know more or open settings.</string>
     <string name="settingAppLanguage">App language</string>
     <string name="settingBlackTheme">Black theme</string>
     <string name="settingBlackThemeDesc">Use a pure black dark theme</string>
@@ -114,7 +114,7 @@
     <string name="titleMatches">Title matches</string>
     <string name="topArticlesOTD">Top articles of the day</string>
     <string name="translate">Translate</string>
-    <string name="translateDesc">Help translating WikiReader into your language</string>
+    <string name="translateDesc">Help translating WikiReader Continued into your language</string>
     <string name="trendingArticles">Trending articles</string>
     <string name="unableToDeleteArticle">Unable to delete article: %1$s</string>
     <string name="up_arrow">Go to top</string>

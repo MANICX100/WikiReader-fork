@@ -33,7 +33,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val appStatus = MutableStateFlow(AppStatus.NOT_INITIALIZED)
     override val preferencesStateMutableFlow = MutableStateFlow(PreferencesState())
     override val userAgentString: String =
-        "WikiReader/${BuildConfig.VERSION_NAME} (https://github.com/nsh07/wikireader; nishant.28@outlook.com) okhttp/5.1.0 retrofit/3.0.0"
+        "WikiReaderContinued/${BuildConfig.VERSION_NAME} (https://github.com/MANICX100/WikiReader-fork)"
 
     private val okHttpClient by lazy {
         OkHttpClient.Builder()

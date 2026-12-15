@@ -1,4 +1,4 @@
-# WikiReader for Android
+# WikiReader Continued
 
 **This is an independent continuation fork of [nsh07/WikiReader](https://github.com/nsh07/WikiReader).**
 [MANICX100](https://github.com/MANICX100) maintains this fork. It carries forward the original
@@ -13,13 +13,26 @@ Wikipedia reader with improvements to article rendering, image loading and readi
 
 ## Install the fork
 
-On Android 8.0 or newer, download [the v6 APK](https://github.com/MANICX100/WikiReader-fork/releases/download/v6/app-debug.apk)
-and open it on your device. Android may ask you to allow installs from your browser or file manager.
+For a new installation on Android 8.0 or newer, download
+[WikiReader-Continued.apk](https://github.com/MANICX100/WikiReader-fork/releases/latest/download/WikiReader-Continued.apk)
+and open it on your device. Look for the open book with an orange bookmark.
 
-This debug-signed build uses `org.nsh07.wikireader.fork`. It can sit alongside the
-[original WikiReader on F-Droid](https://f-droid.org/packages/org.nsh07.wikireader/).
-The two apps keep separate settings and saved articles. Keep the original installed if you still
-need its offline library.
+**Already using the v6 fork?** Choose `v6-update-debug.apk` from the
+[v7 release](https://github.com/MANICX100/WikiReader-fork/releases/tag/v7) to update that
+debug-signed installation in place. The signed release uses a new application ID and starts
+with an empty library. Keep your previous installation if you need its saved articles.
+
+| Installation | Android application ID |
+| --- | --- |
+| WikiReader Continued, signed release | `io.github.manicx100.wikireader` |
+| Earlier fork, debug-signed update | `org.nsh07.wikireader.fork` |
+| [Original WikiReader on F-Droid](https://f-droid.org/packages/org.nsh07.wikireader/) | `org.nsh07.wikireader` |
+
+Each installation keeps its own settings, history and saved articles. The F-Droid listing
+above belongs to the original project.
+
+The GitHub release signing certificate's SHA-256 fingerprint is
+`680075ded64bda1c36034acefb2478de6f59d23868b70b7bd3e2ef2065df84e9`.
 
 ## What changed in this fork
 
@@ -45,17 +58,18 @@ through Android Studio's SDK Manager. Set `ANDROID_HOME` to your SDK directory.
 From the repository root, run
 
 ```sh
-./gradlew -PstandaloneFork :app:assembleDebug :app:testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-The `standaloneFork` property gives the debug build its separate application ID.
-A local signing key may differ from the one used for the published APK.
+Debug builds use `io.github.manicx100.wikireader.debug`. Add `-PstandaloneFork` to
+target the v6 debug ID instead. Updating an installed APK requires the same signing key.
+Run `./gradlew :app:assembleRelease` to build the unsigned release APK.
 
 With a test device connected and USB debugging enabled, run
 
 ```sh
-./gradlew -PstandaloneFork :app:connectedDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 ## Credits and license

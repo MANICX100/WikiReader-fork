@@ -126,7 +126,7 @@ fun AboutScreen(
                         colors = listItemColors,
                         items = 6,
                         index = 2
-                    ) { uriHandler.openUri("https://github.com/nsh07/WikiReader") }
+                    ) { uriHandler.openUri("https://github.com/MANICX100/WikiReader-fork") }
                     ClickableListItem(
                         leadingContent = {
                             Icon(painterResource(R.drawable.gavel), null)
@@ -136,7 +136,7 @@ fun AboutScreen(
                         colors = listItemColors,
                         items = 6,
                         index = 3
-                    ) { uriHandler.openUri("https://github.com/nsh07/WikiReader/blob/main/LICENSE") }
+                    ) { uriHandler.openUri("https://github.com/MANICX100/WikiReader-fork/blob/main/LICENSE") }
                     ClickableListItem(
                         leadingContent = {
                             Icon(painterResource(R.drawable.update), null)
@@ -146,7 +146,7 @@ fun AboutScreen(
                         colors = listItemColors,
                         items = 6,
                         index = 4
-                    ) { uriHandler.openUri("https://github.com/nsh07/WikiReader/releases") }
+                    ) { uriHandler.openUri("https://github.com/MANICX100/WikiReader-fork/releases") }
                     ClickableListItem(
                         leadingContent = {
                             Icon(painterResource(R.drawable.translate), null)
@@ -156,7 +156,7 @@ fun AboutScreen(
                         colors = listItemColors,
                         items = 6,
                         index = 5
-                    ) { uriHandler.openUri("https://hosted.weblate.org/engage/wikireader/") }
+                    ) { uriHandler.openUri("https://github.com/MANICX100/WikiReader-fork/tree/main/app/src/main/res") }
                 }
             }
             item {

@@ -21,11 +21,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.nsh07.wikireader"
+        applicationId = "io.github.manicx100.wikireader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 56
-        versionName = "2.5.8"
+        versionCode = 57
+        versionName = "2.5.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -38,9 +38,7 @@ android {
 
     buildTypes {
         debug {
-            if (providers.gradleProperty("standaloneFork").isPresent) {
-                applicationIdSuffix = ".fork"
-            }
+            applicationIdSuffix = ".debug"
         }
         release {
             isMinifyEnabled = true
@@ -78,6 +76,13 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+// Keep updates for the v6 debug APK separate from the signed release.
+if (providers.gradleProperty("standaloneFork").isPresent) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) {
+        it.applicationId.set("org.nsh07.wikireader.fork")
     }
 }
 

@@ -3,7 +3,7 @@ name: Feature request
 about: Suggest an idea for this app
 title: "[FEATURE] Enter your title here"
 labels: enhancement
-assignees: nsh07
+assignees: MANICX100
 
 ---
 

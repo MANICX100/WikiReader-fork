@@ -72,6 +72,11 @@ With a test device connected and USB debugging enabled, run
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+## Report a problem
+
+[Open an issue for WikiReader Continued](https://github.com/MANICX100/WikiReader-fork/issues).
+Include the app version, Android version and a link to the affected article.
+
 ## Credits and license
 
 Thanks to [nsh07 and the original contributors](https://github.com/nsh07/WikiReader/graphs/contributors)
